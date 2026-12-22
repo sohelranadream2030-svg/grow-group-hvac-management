@@ -1,20 +1,76 @@
+# Android & Gradle build outputs
 *.iml
-.gradle
-.kotlin
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+.gradle/
+.kotlin/
+/build/
+/app/build/
+app/release/
+app/debug/
+/captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# IDE files
+.idea/
+*.swp
+*.swo
+*~
+
+# OS metadata
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+Thumbs.db
+desktop.ini
+
+# Local machine & environment secrets
 local.properties
+/local.properties
 .env
+.env.*
+!.env.example
+
+# Keystores, certificates & signing credentials (NEVER commit)
 debug.keystore
-.android-preview/
+debug.keystore.base64
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+signing.properties
+
+# Firebase private config, service accounts & runtime logs
+app/google-services.json
+google-services.json
+!app/google-services.json.example
+*service-account*.json
+*serviceAccount*.json
+*adminsdk*.json
+firebase-adminsdk-*.json
+.firebase/
 *-debug.log
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Private backups, receipts & exported data
+*.bak
+*.backup
+*backup*.json
+backups/
+receipts/
+*.csv
+*.pdf
+
+# Node / emulator test dependencies
+node_modules/
+npm-debug.log*
+
+# AI Studio internal workspace files
+.aistudio/
+.build-outputs/
