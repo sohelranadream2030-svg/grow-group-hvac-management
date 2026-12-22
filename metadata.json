@@ -1,0 +1,6 @@
+{
+  "name": "Grow Group HVAC",
+  "description": "Smart HVAC Operations & Financial Management System for Grow Group of Companies (TIN: 1121012GST501), Male', Maldives.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

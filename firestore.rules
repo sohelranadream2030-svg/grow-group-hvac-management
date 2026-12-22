@@ -1,0 +1,303 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrapOwnerEmail() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'sohelrana.dream2030@gmail.com';
+    }
+
+    function isValidOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // Entity validation blueprints
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+        isValidOptString(data, 'mobileNumber', 32) &&
+        data.designation is string && data.designation.size() >= 2 && data.designation.size() <= 80 &&
+        data.role in ['SUPER_ADMIN', 'HEAD_OF_OPERATION', 'MANAGEMENT_VIEWER'] &&
+        data.pinConfigured is bool &&
+        data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+        isValidOptString(data, 'emailBackupTo', 300) &&
+        data.backupSchedule in ['DAILY', 'WEEKLY', 'MONTHLY'] &&
+        data.openingCashLaari is int && data.openingCashLaari >= 0 && data.openingCashLaari <= 900000000000;
+    }
+
+    function isValidBankAccount(data) {
+      return data.bankName is string && data.bankName.size() >= 2 && data.bankName.size() <= 100 &&
+        data.accountName is string && data.accountName.size() >= 2 && data.accountName.size() <= 100 &&
+        data.accountNumber is string && data.accountNumber.size() >= 2 && data.accountNumber.size() <= 60 &&
+        data.openingBalanceLaari is int && data.openingBalanceLaari >= 0 && data.openingBalanceLaari <= 900000000000 &&
+        data.active is bool &&
+        isValidOptString(data, 'notes', 500);
+    }
+
+    function isValidHvacProject(data) {
+      return data.projectCode is string && data.projectCode.size() >= 2 && data.projectCode.size() <= 40 &&
+        data.projectName is string && data.projectName.size() >= 2 && data.projectName.size() <= 120 &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 120 &&
+        data.serviceType is string && data.serviceType.size() >= 2 && data.serviceType.size() <= 80 &&
+        isValidOptString(data, 'assignedStaff', 200) &&
+        data.status in ['PLANNING', 'ACTIVE', 'ON_HOLD', 'COMPLETED'] &&
+        isValidOptString(data, 'description', 1000) &&
+        data.startDate is string && data.startDate.size() >= 4 && data.startDate.size() <= 20 &&
+        isValidOptString(data, 'completionDate', 20) &&
+        data.budgetLaari is int && data.budgetLaari >= 0 && data.budgetLaari <= 900000000000;
+    }
+
+    function isValidLedgerTransaction(data) {
+      return data.txCode is string && data.txCode.size() >= 4 && data.txCode.size() <= 50 &&
+        data.txType in ['FUND_RECEIVED', 'EXPENSE', 'FUND_RETURN', 'BANK_DEPOSIT', 'BANK_WITHDRAWAL', 'INTERNAL_TRANSFER', 'CASH_ADJUSTMENT'] &&
+        data.amountLaari is int && data.amountLaari > 0 && data.amountLaari <= 900000000000 &&
+        data.direction in ['IN', 'OUT'] &&
+        data.paymentMethod in ['CASH', 'BANK'] &&
+        isValidOptString(data, 'bankAccountId', 128) &&
+        isValidOptString(data, 'toBankAccountId', 128) &&
+        isValidOptString(data, 'bankName', 100) &&
+        isValidOptString(data, 'accountName', 100) &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        isValidOptString(data, 'projectId', 128) &&
+        isValidOptString(data, 'projectName', 120) &&
+        data.partyName is string && data.partyName.size() >= 1 && data.partyName.size() <= 120 &&
+        isValidOptString(data, 'reference', 120) &&
+        isValidOptString(data, 'purpose', 200) &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 500 &&
+        isValidOptString(data, 'notes', 1000) &&
+        isValidOptString(data, 'receiptLocalUri', 500) &&
+        data.txDate is string && data.txDate.size() >= 8 && data.txDate.size() <= 20 &&
+        data.txTime is string && data.txTime.size() >= 5 && data.txTime.size() <= 20 &&
+        data.status in ['ACTIVE', 'REVERSED', 'VOIDED'] &&
+        isValidOptString(data, 'reversalReason', 500) &&
+        data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 100;
+    }
+
+    function isValidCustomCategory(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+        data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 40;
+    }
+
+    function isValidAuditLog(data) {
+      return data.txId is string && data.txId.size() <= 128 &&
+        data.txCode is string && data.txCode.size() <= 60 &&
+        data.action in ['CREATE', 'EDIT', 'REVERSE', 'RESTORE', 'BACKUP', 'PROFILE'] &&
+        data.reason is string && data.reason.size() <= 500 &&
+        data.beforeSummary is string && data.beforeSummary.size() <= 1000 &&
+        data.afterSummary is string && data.afterSummary.size() <= 1000 &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100 &&
+        data.timestampLabel is string && data.timestampLabel.size() >= 4 && data.timestampLabel.size() <= 50;
+    }
+
+    function isValidBackupRecord(data) {
+      return data.label is string && data.label.size() >= 2 && data.label.size() <= 120 &&
+        data.scheduleType in ['MANUAL', 'DAILY', 'WEEKLY', 'MONTHLY'] &&
+        data.txCount is int && data.txCount >= 0 &&
+        data.bankCount is int && data.bankCount >= 0 &&
+        data.projectCount is int && data.projectCount >= 0 &&
+        data.totalBalanceLaari is int &&
+        data.snapshotJson is string && data.snapshotJson.size() >= 2 && data.snapshotJson.size() <= 800000 &&
+        data.timestampLabel is string && data.timestampLabel.size() >= 4 && data.timestampLabel.size() <= 50;
+    }
+
+    function isValidTeamMember(data) {
+      return data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+        data.designation is string && data.designation.size() >= 2 && data.designation.size() <= 80 &&
+        data.role in ['SUPER_ADMIN', 'HEAD_OF_OPERATION', 'MANAGEMENT_VIEWER'] &&
+        data.active is bool;
+    }
+
+    // User profile (PII strictly owner-only; no self-assigned SUPER_ADMIN unless verified bootstrap email)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'fullName', 'email', 'designation', 'role', 'pinConfigured', 'themeMode', 'backupSchedule', 'openingCashLaari', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'fullName', 'email', 'mobileNumber', 'designation', 'role', 'pinConfigured', 'themeMode', 'emailBackupTo', 'backupSchedule', 'openingCashLaari', 'createdAt', 'updatedAt']) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isValidUserProfile(incoming(), userId) &&
+        (incoming().role != 'SUPER_ADMIN' || isBootstrapOwnerEmail());
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().role == existing().role &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'mobileNumber', 'designation', 'pinConfigured', 'themeMode', 'emailBackupTo', 'backupSchedule', 'openingCashLaari', 'updatedAt']);
+
+      allow delete: if false;
+
+      // Bank accounts
+      match /bankAccounts/{accountId} {
+        allow get: if isOwner(userId) && isValidId(accountId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(accountId) &&
+          incoming().keys().hasAll(['bankName', 'accountName', 'accountNumber', 'openingBalanceLaari', 'active', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['bankName', 'accountName', 'accountNumber', 'openingBalanceLaari', 'active', 'notes', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          isValidBankAccount(incoming());
+
+        allow update: if isOwner(userId) && isValidId(accountId) &&
+          isValidBankAccount(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['bankName', 'accountName', 'accountNumber', 'openingBalanceLaari', 'active', 'notes', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      // HVAC projects
+      match /projects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(projectId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(projectId) &&
+          incoming().keys().hasAll(['projectCode', 'projectName', 'customerName', 'location', 'serviceType', 'status', 'startDate', 'budgetLaari', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['projectCode', 'projectName', 'customerName', 'location', 'serviceType', 'assignedStaff', 'status', 'description', 'startDate', 'completionDate', 'budgetLaari', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          isValidHvacProject(incoming());
+
+        allow update: if isOwner(userId) && isValidId(projectId) &&
+          isValidHvacProject(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['projectCode', 'projectName', 'customerName', 'location', 'serviceType', 'assignedStaff', 'status', 'description', 'startDate', 'completionDate', 'budgetLaari', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      // Financial ledger transactions: NO hard delete permitted; corrections via status/edit with audit log
+      match /transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(txId) &&
+          incoming().keys().hasAll(['txCode', 'txType', 'amountLaari', 'direction', 'paymentMethod', 'category', 'partyName', 'description', 'txDate', 'txTime', 'status', 'createdByName', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['txCode', 'txType', 'amountLaari', 'direction', 'paymentMethod', 'bankAccountId', 'toBankAccountId', 'bankName', 'accountName', 'category', 'projectId', 'projectName', 'partyName', 'reference', 'purpose', 'description', 'notes', 'receiptLocalUri', 'txDate', 'txTime', 'status', 'reversalReason', 'createdByName', 'createdAt', 'updatedAt']) &&
+          incoming().status == 'ACTIVE' &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          isValidLedgerTransaction(incoming());
+
+        allow update: if isOwner(userId) && isValidId(txId) &&
+          isValidLedgerTransaction(incoming()) &&
+          incoming().txCode == existing().txCode &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['txType', 'amountLaari', 'direction', 'paymentMethod', 'bankAccountId', 'toBankAccountId', 'bankName', 'accountName', 'category', 'projectId', 'projectName', 'partyName', 'reference', 'purpose', 'description', 'notes', 'receiptLocalUri', 'txDate', 'txTime', 'status', 'reversalReason', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      // Custom expense categories
+      match /categories/{categoryId} {
+        allow get: if isOwner(userId) && isValidId(categoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(categoryId) &&
+          incoming().keys().hasAll(['name', 'iconKey', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['name', 'iconKey', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          isValidCustomCategory(incoming());
+
+        allow update: if isOwner(userId) && isValidId(categoryId) &&
+          isValidCustomCategory(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'iconKey', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(categoryId);
+      }
+
+      // Append-only audit logs: immutable once written
+      match /auditLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(logId) &&
+          incoming().keys().hasAll(['txId', 'txCode', 'action', 'reason', 'beforeSummary', 'afterSummary', 'actorName', 'timestampLabel', 'createdAt']) &&
+          incoming().keys().hasOnly(['txId', 'txCode', 'action', 'reason', 'beforeSummary', 'afterSummary', 'actorName', 'timestampLabel', 'createdAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidAuditLog(incoming());
+
+        allow update, delete: if false;
+      }
+
+      // Immutable cloud backup records
+      match /backups/{backupId} {
+        allow get: if isOwner(userId) && isValidId(backupId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(backupId) &&
+          incoming().keys().hasAll(['label', 'scheduleType', 'txCount', 'bankCount', 'projectCount', 'totalBalanceLaari', 'snapshotJson', 'timestampLabel', 'createdAt']) &&
+          incoming().keys().hasOnly(['label', 'scheduleType', 'txCount', 'bankCount', 'projectCount', 'totalBalanceLaari', 'snapshotJson', 'timestampLabel', 'createdAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidBackupRecord(incoming());
+
+        allow update, delete: if false;
+      }
+
+      // Authorized team directory
+      match /teamMembers/{memberId} {
+        allow get: if isOwner(userId) && isValidId(memberId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(memberId) &&
+          incoming().keys().hasAll(['fullName', 'email', 'designation', 'role', 'active', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['fullName', 'email', 'designation', 'role', 'active', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          isValidTeamMember(incoming());
+
+        allow update: if isOwner(userId) && isValidId(memberId) &&
+          isValidTeamMember(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'designation', 'role', 'active', 'updatedAt']);
+
+        allow delete: if false;
+      }
+    }
+  }
+}

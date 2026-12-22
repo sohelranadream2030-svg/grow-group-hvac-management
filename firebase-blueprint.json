@@ -1,0 +1,190 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Grow Group operator profile, preferences, and opening physical cash.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "fullName": { "type": "string", "description": "Employee full name" },
+        "email": { "type": "string", "description": "Verified Google email address" },
+        "mobileNumber": { "type": "string", "description": "Contact mobile number" },
+        "designation": { "type": "string", "description": "Job title, e.g. HEAD OF OPERATION" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "HEAD_OF_OPERATION", "MANAGEMENT_VIEWER"] },
+        "pinConfigured": { "type": "boolean", "description": "Whether device PIN setup is completed" },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "emailBackupTo": { "type": "string", "description": "Comma-separated backup notification emails" },
+        "backupSchedule": { "type": "string", "enum": ["DAILY", "WEEKLY", "MONTHLY"] },
+        "openingCashLaari": { "type": "integer", "description": "Opening physical cash balance in Laari (MVR * 100)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be written with FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be written with FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "fullName", "email", "designation", "role", "pinConfigured", "themeMode", "backupSchedule", "openingCashLaari", "createdAt", "updatedAt"]
+    },
+    "BankAccount": {
+      "title": "BankAccount",
+      "description": "Company bank account ledger header with opening balance in Laari.",
+      "type": "object",
+      "properties": {
+        "bankName": { "type": "string" },
+        "accountName": { "type": "string" },
+        "accountNumber": { "type": "string" },
+        "openingBalanceLaari": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bankName", "accountName", "accountNumber", "openingBalanceLaari", "active", "createdAt", "updatedAt"]
+    },
+    "HvacProject": {
+      "title": "HvacProject",
+      "description": "HVAC installation, maintenance, repair, or servicing project.",
+      "type": "object",
+      "properties": {
+        "projectCode": { "type": "string" },
+        "projectName": { "type": "string" },
+        "customerName": { "type": "string" },
+        "location": { "type": "string" },
+        "serviceType": { "type": "string" },
+        "assignedStaff": { "type": "string" },
+        "status": { "type": "string", "enum": ["PLANNING", "ACTIVE", "ON_HOLD", "COMPLETED"] },
+        "description": { "type": "string" },
+        "startDate": { "type": "string" },
+        "completionDate": { "type": "string" },
+        "budgetLaari": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["projectCode", "projectName", "customerName", "location", "serviceType", "status", "startDate", "budgetLaari", "createdAt", "updatedAt"]
+    },
+    "LedgerTransaction": {
+      "title": "LedgerTransaction",
+      "description": "Immutable-audit financial transaction stored in Laari (MVR * 100). Reversed via status field, never erased.",
+      "type": "object",
+      "properties": {
+        "txCode": { "type": "string" },
+        "txType": { "type": "string", "enum": ["FUND_RECEIVED", "EXPENSE", "FUND_RETURN", "BANK_DEPOSIT", "BANK_WITHDRAWAL", "INTERNAL_TRANSFER", "CASH_ADJUSTMENT"] },
+        "amountLaari": { "type": "integer" },
+        "direction": { "type": "string", "enum": ["IN", "OUT"] },
+        "paymentMethod": { "type": "string", "enum": ["CASH", "BANK"] },
+        "bankAccountId": { "type": "string" },
+        "toBankAccountId": { "type": "string" },
+        "bankName": { "type": "string" },
+        "accountName": { "type": "string" },
+        "category": { "type": "string" },
+        "projectId": { "type": "string" },
+        "projectName": { "type": "string" },
+        "partyName": { "type": "string" },
+        "reference": { "type": "string" },
+        "purpose": { "type": "string" },
+        "description": { "type": "string" },
+        "notes": { "type": "string" },
+        "receiptLocalUri": { "type": "string" },
+        "txDate": { "type": "string" },
+        "txTime": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "REVERSED", "VOIDED"] },
+        "reversalReason": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["txCode", "txType", "amountLaari", "direction", "paymentMethod", "category", "partyName", "description", "txDate", "txTime", "status", "createdByName", "createdAt", "updatedAt"]
+    },
+    "CustomCategory": {
+      "title": "CustomCategory",
+      "description": "User-defined expense category.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "iconKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "iconKey", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only audit trail entry recording transaction creation, edits, reversals, and restores.",
+      "type": "object",
+      "properties": {
+        "txId": { "type": "string" },
+        "txCode": { "type": "string" },
+        "action": { "type": "string", "enum": ["CREATE", "EDIT", "REVERSE", "RESTORE", "BACKUP", "PROFILE"] },
+        "reason": { "type": "string" },
+        "beforeSummary": { "type": "string" },
+        "afterSummary": { "type": "string" },
+        "actorName": { "type": "string" },
+        "timestampLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["txId", "txCode", "action", "reason", "beforeSummary", "afterSummary", "actorName", "timestampLabel", "createdAt"]
+    },
+    "BackupRecord": {
+      "title": "BackupRecord",
+      "description": "Cloud backup version metadata and serialized JSON snapshot for recovery.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string" },
+        "scheduleType": { "type": "string", "enum": ["MANUAL", "DAILY", "WEEKLY", "MONTHLY"] },
+        "txCount": { "type": "integer" },
+        "bankCount": { "type": "integer" },
+        "projectCount": { "type": "integer" },
+        "totalBalanceLaari": { "type": "integer" },
+        "snapshotJson": { "type": "string" },
+        "timestampLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["label", "scheduleType", "txCount", "bankCount", "projectCount", "totalBalanceLaari", "snapshotJson", "timestampLabel", "createdAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Authorized company directory entry with role permissions.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "designation": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "HEAD_OF_OPERATION", "MANAGEMENT_VIEWER"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "email", "designation", "role", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated operator profile and preferences"
+    },
+    "/users/{userId}/bankAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/BankAccount" },
+      "description": "Bank accounts belonging to the operator workspace"
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/HvacProject" },
+      "description": "HVAC operations projects"
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/LedgerTransaction" },
+      "description": "Immutable-audit ledger transactions in integer Laari"
+    },
+    "/users/{userId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/CustomCategory" },
+      "description": "Custom expense categories"
+    },
+    "/users/{userId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only audit trail"
+    },
+    "/users/{userId}/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/BackupRecord" },
+      "description": "Cloud backup archive versions"
+    },
+    "/users/{userId}/teamMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Authorized personnel directory"
+    }
+  }
+}
